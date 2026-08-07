@@ -1,0 +1,67 @@
+<!--
+  Mimos Korea Design · Supabase Auth › Emails › "Confirm sign up"
+  Assunto (Subject): Confirme seu e-mail · Mimos Korea Design
+  Variáveis usadas: {{ .ConfirmationURL }}
+  Cole TODO este HTML no campo "Body" (aba Source) após configurar SMTP.
+-->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light">
+  <meta name="supported-color-schemes" content="light">
+  <title>Confirme seu e-mail · Mimos Korea Design</title>
+  <style>
+    @media (max-width:600px){
+      .mkd-card{width:100% !important;}
+      .mkd-pad{padding-left:24px !important;padding-right:24px !important;}
+    }
+  </style>
+</head>
+<body style="margin:0;padding:0;background-color:#f6f7ed;-webkit-text-size-adjust:100%;">
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:#f6f7ed;">
+    <tr>
+      <td align="center" style="padding:40px 16px;">
+        <table role="presentation" class="mkd-card" width="560" cellpadding="0" cellspacing="0" style="width:560px;max-width:560px;background-color:#ffffff;border:1px solid #cccccc;border-radius:14px;overflow:hidden;">
+          <tr><td style="height:4px;background-color:#8ffe01;line-height:4px;font-size:4px;">&nbsp;</td></tr>
+          <tr>
+            <td class="mkd-pad" style="background-color:#000000;padding:28px 40px;">
+              <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
+                <tr>
+                  <td><span style="font-family:'SF Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:24px;font-weight:700;color:#ffffff;letter-spacing:1px;">MKD<span style="color:#8ffe01;">.</span></span></td>
+                  <td align="right"><span style="font-family:'SF Mono',ui-monospace,Menlo,Consolas,monospace;font-size:11px;color:#8ffe01;letter-spacing:1px;">Painel SaaS</span></td>
+                </tr>
+              </table>
+              <div style="font-family:Arial,Helvetica,sans-serif;font-size:11px;font-weight:600;color:#ffffff;letter-spacing:3px;text-transform:uppercase;margin-top:8px;opacity:0.75;">Mimos Korea Design</div>
+            </td>
+          </tr>
+          <tr>
+            <td class="mkd-pad" style="padding:40px;">
+              <h1 style="margin:0 0 4px;font-family:Arial,Helvetica,sans-serif;font-size:22px;font-weight:700;color:#000000;">Confirme seu e-mail</h1>
+              <div style="width:40px;height:3px;background-color:#8ffe01;border-radius:2px;margin:0 0 20px;line-height:3px;font-size:3px;">&nbsp;</div>
+              <p style="margin:0 0 24px;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:24px;color:#333333;">Você está a um passo de acessar o painel da <strong>Mimos Korea Design</strong>. Confirme este endereço de e-mail para ativar seu acesso.</p>
+              <table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 24px;">
+                <tr>
+                  <td style="border-radius:10px;background-color:#000000;">
+                    <a href="{{ .ConfirmationURL }}" target="_blank" style="display:inline-block;padding:14px 30px;font-family:Arial,Helvetica,sans-serif;font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:10px;">Confirmar e-mail</a>
+                  </td>
+                </tr>
+              </table>
+              <p style="margin:0 0 4px;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;color:#6b6b6b;">Se o botão não funcionar, copie e cole este endereço no navegador:</p>
+              <p style="margin:0;font-family:'SF Mono',ui-monospace,Menlo,Consolas,monospace;font-size:12px;line-height:18px;word-break:break-all;"><a href="{{ .ConfirmationURL }}" target="_blank" style="color:#7201ff;text-decoration:underline;">{{ .ConfirmationURL }}</a></p>
+              <p style="margin:24px 0 0;font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:20px;color:#6b6b6b;">O link expira em breve por segurança. Se você não solicitou este cadastro, ignore este e-mail.</p>
+            </td>
+          </tr>
+          <tr>
+            <td class="mkd-pad" style="padding:24px 40px 30px;background-color:#f6f7ed;border-top:1px solid #e5e5e5;">
+              <p style="margin:0;font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;color:#6b6b6b;"><strong style="color:#000000;">Mimos Korea Design</strong> · Painel interno<br>Este é um e-mail automático do sistema. Por favor, não responda.</p>
+            </td>
+          </tr>
+        </table>
+        <div style="font-family:Arial,Helvetica,sans-serif;font-size:11px;color:#b0b0b0;margin-top:16px;">© Mimos Korea Design</div>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>

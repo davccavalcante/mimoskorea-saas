@@ -1,0 +1,194 @@
+name: release
+
+# ─── Why this workflow exists ────────────────────────────────────────────
+#
+# Step 1 of 2 of the delivery flow. Creates the GitHub-side release
+# artifacts (git tag + GitHub Release whose body is extracted from
+# CHANGELOG.md). It does NOT publish to any server: that is `deploy.yml`
+# (step 2), and only after the Creator reviews the release produced here.
+#
+# The separation is intentional. A deploy to the VPS replaces what the
+# Mimos Korea Design team is using at that instant; having the tag exist
+# before the deploy guarantees there is always a named point to roll back
+# to, and that what reaches production is exactly a reviewed commit, never
+# "whatever main happened to be at that minute".
+#
+# Full flow:
+#
+#   Step 1 (this workflow `release.yml`):
+#     - Validates the confirmation phrase, the version against package.json,
+#       the absence of the tag, and the CHANGELOG entry.
+#     - Runs the whole gate (type-check + lint + test + build).
+#     - Creates and pushes the `v<version>` tag.
+#     - Creates the GitHub Release with the title prefixed
+#       `[AWAITING DEPLOY]`.
+#
+#   Step 2 (`deploy.yml`):
+#     - Verifies the tag and the Release exist (i.e. step 1 ran).
+#     - Deploys to the VPS and runs the smoke tests.
+#     - Rewrites the Release title to `[IN PRODUCTION]`.
+#
+# The app is NOT published to any registry: proprietary client project.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Exact semver. MUST match package.json. Examples: 1.0.0-canary, 1.0.0, 1.0.1."
+        required: true
+        type: string
+      confirm:
+        description: 'Type exactly: "YES-CREATE-GITHUB-RELEASE"'
+        required: true
+        type: string
+
+permissions:
+  contents: write # required to create the tag and the GitHub Release
+
+# Serialized per version: two concurrent invocations on the same version
+# cannot race on tag creation.
+concurrency:
+  group: release-${{ inputs.version }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: release (tag + GitHub Release) mimoskorea-saas@${{ inputs.version }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Reject if the confirmation phrase is wrong
+        run: |
+          expected="YES-CREATE-GITHUB-RELEASE"
+          if [ "${{ inputs.confirm }}" != "$expected" ]; then
+            echo "::error::Confirmation phrase mismatch. Re-run with confirm=\"$expected\"."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # full history for changelog extraction and tag checks
+
+      - name: Validate the version matches package.json
+        run: |
+          declared=$(node -p "require('./package.json').version")
+          if [ "$declared" != "${{ inputs.version }}" ]; then
+            echo "::error::Input version ${{ inputs.version }} does not match package.json ($declared)."
+            echo "::error::Edit package.json and commit, OR re-run with the correct version."
+            exit 1
+          fi
+
+      - name: Validate the tag does not exist yet
+        run: |
+          tag="v${{ inputs.version }}"
+          if git rev-parse --verify "refs/tags/$tag" >/dev/null 2>&1; then
+            echo "::error::Tag $tag already exists locally. Pull main and confirm you are not duplicating a release."
+            exit 1
+          fi
+          if git ls-remote --tags origin "refs/tags/$tag" | grep -q "$tag"; then
+            echo "::error::Tag $tag already exists on origin: this version has been released before."
+            exit 1
+          fi
+
+      - name: Validate CHANGELOG.md has an entry for this version
+        run: |
+          file="CHANGELOG.md"
+          version="${{ inputs.version }}"
+          if [ ! -f "$file" ]; then
+            echo "::error::CHANGELOG.md not found."
+            exit 1
+          fi
+          if ! grep -qF "$version" "$file"; then
+            echo "::error::CHANGELOG.md does not mention version $version."
+            echo "::error::Add that version's section and commit before re-running."
+            exit 1
+          fi
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Type-check
+        run: npm run type-check
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test (vitest)
+        run: npm test
+
+      - name: Build (type-check enabled)
+        run: npm run build
+
+      - name: Configure git for tag creation
+        run: |
+          git config user.name "${{ secrets.GIT_USER_NAME }}"
+          git config user.email "${{ secrets.GIT_USER_EMAIL }}"
+
+      - name: Create and push the tag
+        run: |
+          tag="v${{ inputs.version }}"
+          git tag -a "$tag" -m "mimoskorea-saas ${{ inputs.version }} (GitHub release; not yet in production)"
+          git push origin "$tag"
+
+      - name: Extract this version's changelog section
+        id: changelog
+        run: |
+          file="CHANGELOG.md"
+          version="${{ inputs.version }}"
+          body=$(awk -v v="$version" '
+            BEGIN { in_section = 0 }
+            /^## / {
+              if (in_section) { exit }
+              if (index($0, v) > 0) { in_section = 1; print; next }
+            }
+            in_section { print }
+          ' "$file" || true)
+          if [ -z "$body" ]; then
+            body="Release mimoskorea-saas ${{ inputs.version }}. See CHANGELOG.md."
+          fi
+          {
+            printf '%s\n\n' "> **STATUS: AWAITING DEPLOY.** Release created by the \`release.yml\` workflow. Review the contents (tag, changelog, commit) and then run \`deploy.yml\` to publish to https://mimoskorea.com.br/saas."
+            printf '%s\n' "$body"
+          } > /tmp/release-body.md
+          echo "body_file=/tmp/release-body.md" >> "$GITHUB_OUTPUT"
+
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="v${{ inputs.version }}"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists; nothing to create."
+            exit 0
+          fi
+          # Prerelease when the version carries a qualifier (e.g. 1.0.0-canary).
+          prerelease=""
+          case "${{ inputs.version }}" in
+            *-*) prerelease="--prerelease" ;;
+          esac
+          gh release create "$tag" \
+            --title "[AWAITING DEPLOY] mimoskorea-saas ${{ inputs.version }}" \
+            --notes-file "${{ steps.changelog.outputs.body_file }}" \
+            --verify-tag $prerelease
+
+      - name: Summary
+        run: |
+          echo "─────────────────────────────────────────────────"
+          echo "  Step 1 of 2 done: GitHub Release created."
+          echo "    Project        : mimoskorea-saas"
+          echo "    Version        : ${{ inputs.version }}"
+          echo "    Tag (pushed)   : v${{ inputs.version }}"
+          echo "    Release        : https://github.com/${{ github.repository }}/releases/tag/v${{ inputs.version }}"
+          echo "    Status         : AWAITING DEPLOY"
+          echo ""
+          echo "  Next step (after your review):"
+          echo "    gh workflow run deploy.yml \\"
+          echo "      -f version=${{ inputs.version }} \\"
+          echo "      -f confirm=I-AM-THE-CREATOR-AND-I-DEPLOY-TO-PRODUCTION"
+          echo "─────────────────────────────────────────────────"

@@ -1,0 +1,76 @@
+name: ci
+
+# ─── Why this workflow exists ────────────────────────────────────────────
+#
+# Quality gate of the repository. Runs on every push to `main` and on every
+# pull request, reproducing exactly the mandatory local gate of the project:
+#
+#   npx tsc --noEmit   →  0 errors (maximum strictness)
+#   npm run lint       →  0 diagnostics (Biome: lint + format check)
+#   npm test           →  vitest, all passing
+#   npm run build      →  next build with type-check ENABLED
+#
+# No runtime secret is injected here. The CI build is a compilation check,
+# not a production artifact: production builds happen on the server, inside
+# `deploy.yml`, with the real `.env` that lives only there. Consequence:
+# this build runs without a `.env`, which is precisely what proves nothing
+# breaks in the absence of credentials.
+#
+# `release.yml` and `deploy.yml` do NOT depend on this workflow via `needs`
+# (they are manually triggered, possibly long after the push); both repeat
+# the gate internally so they never promote an unverified commit.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    name: gate (type-check + lint + test + build)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+
+      # `npm ci` requires an up-to-date package-lock.json. --no-audit/--no-fund
+      # cut log noise; vulnerability auditing has its own step below.
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Type-check
+        run: npm run type-check
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test (vitest)
+        run: npm test
+
+      # NEXT_PUBLIC_BASE_PATH is deliberately omitted: CI compiles the app at
+      # the root, as in development. The /saas basePath build happens on the
+      # server, during deploy. This way CI also proves the app keeps working
+      # outside the sub-path.
+      - name: Build (type-check enabled)
+        run: npm run build
+
+      # Informational: does not block. The known vulnerabilities are
+      # transitive from Next itself (postcss/sharp) and would only go away
+      # with `--force`, which would downgrade the framework, which is
+      # FORBIDDEN in this repo.
+      - name: Dependency audit (informational)
+        run: npm audit --audit-level=high || true

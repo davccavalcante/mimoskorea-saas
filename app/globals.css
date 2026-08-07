@@ -1,0 +1,457 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+
+@custom-variant dark (&:is(.dark *));
+
+/* ============================================================
+   MKD SaaS — Design Tokens (light)
+   Brand palette:
+     black   #000000
+     white   #FFFFFF
+     primary #F6F7ED   (cream — highlight surfaces)
+     green   #8FFE01   (success / positive accent)
+     red     #7201FF   (danger / accent — nicknamed "red" by the brand book)
+     border  #CCCCCC
+   ============================================================ */
+
+:root {
+  /* ---- Brand (raw) ---- */
+  --brand-black: #000000;
+  --brand-white: #ffffff;
+  --brand-primary: #f6f7ed;
+  --brand-green: #8ffe01;
+  --brand-red: #7201ff;
+  --brand-border: #cccccc;
+
+  /* ---- Semantic ---- */
+  --background: #ffffff;
+  --foreground: #000000;
+
+  --surface: #ffffff;
+  --surface-muted: #f6f7ed;
+  --surface-inverted: #000000;
+  --surface-inverted-foreground: #ffffff;
+
+  --card: #ffffff;
+  --card-foreground: #000000;
+
+  --popover: #ffffff;
+  --popover-foreground: #000000;
+
+  --primary: #000000;
+  --primary-foreground: #ffffff;
+
+  --secondary: #f6f7ed;
+  --secondary-foreground: #000000;
+
+  --muted: #f6f7ed;
+  --muted-foreground: #6b6b6b;
+
+  --accent: #f6f7ed;
+  --accent-foreground: #000000;
+
+  --success: #8ffe01;
+  --success-foreground: #000000;
+
+  --destructive: #7201ff;
+  --destructive-foreground: #ffffff;
+
+  /* Status / momentum surgical accents */
+  --live: #8ffe01;
+  --live-foreground: #000000;
+  --highlight: #7201ff;
+  --highlight-foreground: #ffffff;
+
+  --border: #cccccc;
+  --input: #cccccc;
+  --ring: #000000;
+
+  /* ---- Charts ---- */
+  --chart-1: #000000;
+  --chart-2: #8ffe01;
+  --chart-3: #7201ff;
+  --chart-4: #6b6b6b;
+  --chart-5: #cccccc;
+
+  /* ---- Sidebar ---- */
+  --sidebar: #ffffff;
+  --sidebar-foreground: #000000;
+  --sidebar-primary: #000000;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #f6f7ed;
+  --sidebar-accent-foreground: #000000;
+  --sidebar-border: #cccccc;
+  --sidebar-ring: #000000;
+
+  /* ---- Radii ---- */
+  --radius: 0.75rem;
+
+  /* ---- Layout ---- */
+  --app-padding: 0.75rem;
+  --topbar-height: 3.5rem;
+}
+
+.dark {
+  --background: #000000;
+  --foreground: #ffffff;
+
+  --surface: #0a0a0a;
+  --surface-muted: #111111;
+  --surface-inverted: #ffffff;
+  --surface-inverted-foreground: #000000;
+
+  --card: #0a0a0a;
+  --card-foreground: #ffffff;
+
+  --popover: #0a0a0a;
+  --popover-foreground: #ffffff;
+
+  --primary: #ffffff;
+  --primary-foreground: #000000;
+
+  --secondary: #111111;
+  --secondary-foreground: #ffffff;
+
+  --muted: #111111;
+  --muted-foreground: #a1a1a1;
+
+  --accent: #111111;
+  --accent-foreground: #ffffff;
+
+  --success: #8ffe01;
+  --success-foreground: #000000;
+
+  --destructive: #7201ff;
+  --destructive-foreground: #ffffff;
+
+  --live: #8ffe01;
+  --live-foreground: #000000;
+  --highlight: #7201ff;
+  --highlight-foreground: #ffffff;
+
+  --border: #2a2a2a;
+  --input: #2a2a2a;
+  --ring: #ffffff;
+
+  --chart-1: #ffffff;
+  --chart-2: #8ffe01;
+  --chart-3: #7201ff;
+  --chart-4: #a1a1a1;
+  --chart-5: #2a2a2a;
+
+  --sidebar: #0a0a0a;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #ffffff;
+  --sidebar-primary-foreground: #000000;
+  --sidebar-accent: #111111;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #2a2a2a;
+  --sidebar-ring: #ffffff;
+
+  /* Channel brand — dark mode (Tailwind palette 900/40 + 100 colors) */
+  --channel-meta-bg: rgb(30 58 138 / 0.4);
+  --channel-meta-fg: #dbeafe;
+  --channel-google-bg: rgb(6 78 59 / 0.4);
+  --channel-google-fg: #d1fae5;
+  --channel-tiktok-bg: rgb(31 41 55 / 0.6);
+  --channel-tiktok-fg: #f3f4f6;
+  --channel-x-bg: rgb(31 41 55 / 0.6);
+  --channel-x-fg: #f3f4f6;
+  --channel-woo-bg: rgb(88 28 135 / 0.4);
+  --channel-woo-fg: #f3e8ff;
+  --channel-ml-bg: rgb(120 53 15 / 0.4);
+  --channel-ml-fg: #fef3c7;
+  --channel-amazon-bg: rgb(154 52 18 / 0.4);
+  --channel-amazon-fg: #ffedd5;
+  --channel-shopee-bg: rgb(154 52 18 / 0.4);
+  --channel-shopee-fg: #ffedd5;
+  --channel-linx-bg: rgb(49 46 129 / 0.4);
+  --channel-linx-fg: #e0e7ff;
+}
+
+/* ============================================================
+   Channel brand utilities (one class = bg + fg, light + dark via vars)
+   ============================================================ */
+@layer utilities {
+  .channel-meta { background-color: var(--channel-meta-bg); color: var(--channel-meta-fg); }
+  .channel-google { background-color: var(--channel-google-bg); color: var(--channel-google-fg); }
+  .channel-tiktok { background-color: var(--channel-tiktok-bg); color: var(--channel-tiktok-fg); }
+  .channel-x { background-color: var(--channel-x-bg); color: var(--channel-x-fg); }
+  .channel-woo { background-color: var(--channel-woo-bg); color: var(--channel-woo-fg); }
+  .channel-ml { background-color: var(--channel-ml-bg); color: var(--channel-ml-fg); }
+  .channel-amazon { background-color: var(--channel-amazon-bg); color: var(--channel-amazon-fg); }
+  .channel-shopee { background-color: var(--channel-shopee-bg); color: var(--channel-shopee-fg); }
+  .channel-linx { background-color: var(--channel-linx-bg); color: var(--channel-linx-fg); }
+}
+
+/* ============================================================
+   Tailwind v4 theme bindings
+   ============================================================ */
+@theme inline {
+  --font-sans: var(--font-inter), 'Inter Fallback', system-ui, sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', Menlo, monospace;
+
+  /* Brand raw (utility classes: bg-brand-green, text-brand-red...) */
+  --color-brand-black: var(--brand-black);
+  --color-brand-white: var(--brand-white);
+  --color-brand-primary: var(--brand-primary);
+  --color-brand-green: var(--brand-green);
+  --color-brand-red: var(--brand-red);
+  --color-brand-border: var(--brand-border);
+
+  /* Semantic */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-surface-inverted: var(--surface-inverted);
+  --color-surface-inverted-foreground: var(--surface-inverted-foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-live: var(--live);
+  --color-live-foreground: var(--live-foreground);
+  --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 3px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+
+  /* ---- MKD spacing scale (sobre base Tailwind 4px) ---- */
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2.5rem;
+
+  /* ---- Channel brand colors (bg/fg) ---- */
+  --channel-meta-bg: #dbeafe;
+  --channel-meta-fg: #1e3a8a;
+  --channel-google-bg: #d1fae5;
+  --channel-google-fg: #065f46;
+  --channel-tiktok-bg: #f3f4f6;
+  --channel-tiktok-fg: #111827;
+  --channel-x-bg: #f3f4f6;
+  --channel-x-fg: #111827;
+  --channel-woo-bg: #f3e8ff;
+  --channel-woo-fg: #581c87;
+  --channel-ml-bg: #fef3c7;
+  --channel-ml-fg: #78350f;
+  --channel-amazon-bg: #ffedd5;
+  --channel-amazon-fg: #9a3412;
+  --channel-shopee-bg: #ffedd5;
+  --channel-shopee-fg: #9a3412;
+  --channel-linx-bg: #e0e7ff;
+  --channel-linx-fg: #312e81;
+
+  /* ---- Elevations ---- */
+  --shadow-1: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-2: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --shadow-3: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-4: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    @apply bg-background;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11', 'ss01';
+  }
+
+  /* Base typography */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-sans tracking-tight text-balance;
+  }
+
+  /* Minimalist scrollbar */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 999px;
+    border: 2px solid var(--background);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--muted-foreground);
+  }
+}
+
+@layer utilities {
+  /* Hatched pattern used by the hero charts (wireframe style) */
+  .bg-hatch {
+    background-image: repeating-linear-gradient(
+      45deg,
+      var(--border) 0,
+      var(--border) 1px,
+      transparent 1px,
+      transparent 6px
+    );
+  }
+
+  /* ------------------------------------------------------------
+     Editorial number typography (Inter — same family)
+     - tabular-nums: column alignment
+     - ss01 + cv11: Inter alternates for more "command" 1, 4, 7
+     - tight tracking on the large KPIs
+     ------------------------------------------------------------ */
+  .num-display {
+    font-feature-settings: 'tnum', 'ss01', 'cv11', 'cv02';
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.025em;
+  }
+  .num-tabular {
+    font-feature-settings: 'tnum', 'ss01';
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+
+  /* ------------------------------------------------------------
+     Motion — refined and restrained
+     ------------------------------------------------------------ */
+  @keyframes mkd-pulse {
+    0%, 100% {
+      box-shadow: 0 0 0 0 color-mix(in oklab, var(--live) 60%, transparent);
+      transform: scale(1);
+    }
+    50% {
+      box-shadow: 0 0 0 6px color-mix(in oklab, var(--live) 0%, transparent);
+      transform: scale(1.06);
+    }
+  }
+  .mkd-live-dot {
+    animation: mkd-pulse 1.8s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+
+  @keyframes mkd-fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  .mkd-enter {
+    animation: mkd-fade-up 480ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  @keyframes mkd-bar-grow {
+    from {
+      transform: scaleY(0);
+    }
+    to {
+      transform: scaleY(1);
+    }
+  }
+  .mkd-bar {
+    transform-origin: bottom;
+    animation: mkd-bar-grow 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  @keyframes mkd-draw {
+    from {
+      stroke-dashoffset: var(--mkd-dash, 1000);
+    }
+    to {
+      stroke-dashoffset: 0;
+    }
+  }
+  .mkd-draw {
+    stroke-dasharray: var(--mkd-dash, 1000);
+    animation: mkd-draw 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  @keyframes mkd-tick-on {
+    from {
+      opacity: 0;
+      transform: scaleY(0.4);
+    }
+    to {
+      opacity: 1;
+      transform: scaleY(1);
+    }
+  }
+  .mkd-tick {
+    transform-origin: center;
+    animation: mkd-tick-on 600ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  /* Particle pulse running along an SVG line.
+     Applied to the path/line itself — uses stroke-dasharray + offset.
+     Customize via --mkd-flow-len (larger gap = rarer pulse).           */
+  @keyframes mkd-flow {
+    0% {
+      stroke-dashoffset: var(--mkd-flow-len, 240);
+    }
+    100% {
+      stroke-dashoffset: 0;
+    }
+  }
+  .mkd-flow {
+    stroke-dasharray: 6 var(--mkd-flow-len, 240);
+    animation: mkd-flow 2.4s linear infinite;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mkd-live-dot,
+    .mkd-enter,
+    .mkd-bar,
+    .mkd-draw,
+    .mkd-tick,
+    .mkd-flow {
+      animation: none !important;
+    }
+  }
+}

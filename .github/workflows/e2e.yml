@@ -1,0 +1,119 @@
+name: e2e
+
+# ─── Why this workflow exists ────────────────────────────────────────────
+#
+# Runs the Playwright suite (golden path + accessibility with axe-core)
+# against a real production build, served by the job itself.
+#
+# It replaces the old `playwright.yml`, which failed on 100% of pushes for
+# two combined reasons:
+#
+#   1. `playwright.config.ts` omits the `webServer` block when `CI` is set,
+#      so nothing came up on port 3000 and every test hit a refused
+#      connection.
+#   2. Since e2e started doing a real login, `tests/e2e/auth.setup.ts`
+#      reads `MKD_ADMIN_EMAIL` and `MKD_ADMIN_PASSWORD` from the `.env`
+#      file, which is gitignored and therefore never exists on the runner.
+#
+# The fix for (1) is bringing the server up explicitly here. For (2), this
+# job writes a DISPOSABLE `.env` with fictitious credentials: the
+# super-admin login compares against the `.env` (constant-time) before
+# touching Supabase, so an invented pair authenticates normally and unlocks
+# the protected routes. No real project secret enters CI.
+#
+# Consequence of the fictitious `.env`: all integrations show up as
+# disconnected and pages fall back to `IntegrationEmpty`. That is
+# deliberate, and it is exactly the scenario that needs testing: it is
+# what a freshly provisioned server sees.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: e2e-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  e2e:
+    name: golden path + a11y (axe-core)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Install Playwright (chromium)
+        run: npx playwright install --with-deps chromium
+
+      # Disposable `.env`, for this runner only. Fictitious credentials:
+      # none of them exists outside this job.
+      - name: Prepare ephemeral test .env
+        run: |
+          cat > .env <<'ENVEOF'
+          MKD_ADMIN_EMAIL=e2e@example.test
+          MKD_ADMIN_PASSWORD=e2e-ci-password-not-a-real-secret
+          AUTH_SESSION_SECRET=e2e-ci-session-secret-not-a-real-secret-000000
+          GEMINI_API_KEY=e2e-ci-dummy-key
+          CRON_SECRET=e2e-ci-dummy-cron-secret
+          ENVEOF
+          mkdir -p data/state data/snapshots
+
+      # Minimal Linx snapshot fixture (2 rows, schema-valid) so the
+      # golden-path catalog spec has rows to assert against — locally that
+      # spec runs over the real snapshot, but the runner starts empty and a
+      # bare table would fail the "lists products" assertion. Test fixture
+      # only: it exists nowhere outside this job.
+      - name: Seed minimal catalog snapshot fixture
+        run: |
+          cat > data/snapshots/linx-products.ndjson <<'NDJSONEOF'
+          {"portal":"e2e","cod_produto":"1","nome":"Produto fixture e2e 1","desativado":"N","desc_setor":"Fixture","desc_marca":"Fixture"}
+          {"portal":"e2e","cod_produto":"2","nome":"Produto fixture e2e 2","desativado":"N","desc_setor":"Fixture","desc_marca":"Fixture"}
+          NDJSONEOF
+
+      - name: Build
+        run: npm run build
+
+      # Production server in the background on 3000, which is the default
+      # baseURL of playwright.config.ts.
+      - name: Start the server and wait until ready
+        run: |
+          npm start &
+          echo $! > /tmp/next.pid
+          for i in $(seq 1 60); do
+            if curl -fsS -o /dev/null http://localhost:3000/login; then
+              echo "server ready on attempt $i"
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::error::Server did not answer within 120s."
+          exit 1
+
+      - name: Playwright (golden path + a11y)
+        run: npm run test:e2e
+
+      - name: Stop the server
+        if: always()
+        run: kill "$(cat /tmp/next.pid)" 2>/dev/null || true
+
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7

@@ -1,0 +1,269 @@
+name: deploy
+
+# ─── Why this workflow exists ────────────────────────────────────────────
+#
+# Step 2 of 2 of the delivery flow. Publishes to the VPS the version that
+# `release.yml` (step 1) already turned into a tag + GitHub Release.
+# Manually triggered and gated by a confirmation phrase: a deploy swaps,
+# the moment it runs, the system the Mimos Korea Design team is using.
+#
+# What this workflow NEVER does:
+#
+#   - It does not inject runtime secrets. OAuth tokens, AI keys,
+#     CRON_SECRET, AUTH_SESSION_SECRET, and the admin password live only in
+#     the server's `.env` (gitignored, never in the repository, never in a
+#     CI secret). CI only needs what is build-time: NEXT_PUBLIC_BASE_PATH.
+#   - It does not touch `data/state/` or `data/snapshots/`. They are live
+#     state with tokens and PII: `git reset --hard` only moves tracked
+#     files, and those directories are gitignored.
+#   - It does not run `npm audit fix --force` (it would downgrade Next).
+#
+# Deploy of the tag, not of main: the server checks out the exact commit
+# that was reviewed in the Release. If main moved after the release, what
+# goes up is still the reviewed commit.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Exact semver of the tag created by release.yml. Example: 1.0.0-canary."
+        required: true
+        type: string
+      confirm:
+        description: 'Type exactly: "I-AM-THE-CREATOR-AND-I-DEPLOY-TO-PRODUCTION"'
+        required: true
+        type: string
+
+permissions:
+  contents: write # required to update the Release title after the deploy
+
+# Never two deploys at once. cancel-in-progress=false because a deploy
+# interrupted midway is worse than a deploy waiting its turn.
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  # ──────────────────────────────────────────────────────────────────────
+  # 1. Gate + verification that step 1 actually ran.
+  # ──────────────────────────────────────────────────────────────────────
+  verify:
+    name: verify (tag + release + gate)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Reject if the confirmation phrase is wrong
+        run: |
+          expected="I-AM-THE-CREATOR-AND-I-DEPLOY-TO-PRODUCTION"
+          if [ "${{ inputs.confirm }}" != "$expected" ]; then
+            echo "::error::Confirmation phrase mismatch. Re-run with confirm=\"$expected\"."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          ref: refs/tags/v${{ inputs.version }}
+
+      - name: Validate the tag exists on origin (did step 1 run?)
+        run: |
+          tag="v${{ inputs.version }}"
+          if ! git ls-remote --tags origin "refs/tags/$tag" | grep -q "$tag"; then
+            echo "::error::Tag $tag does not exist on origin."
+            echo "::error::Run step 1 first:"
+            echo "::error::  gh workflow run release.yml -f version=${{ inputs.version }} -f confirm=YES-CREATE-GITHUB-RELEASE"
+            exit 1
+          fi
+
+      - name: Validate the GitHub Release exists
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="v${{ inputs.version }}"
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            echo "::error::GitHub Release $tag does not exist. Run step 1 (release.yml) first."
+            exit 1
+          fi
+          echo "Release $tag found, proceeding."
+
+      - name: Validate the version matches the tag's package.json
+        run: |
+          declared=$(node -p "require('./package.json').version")
+          if [ "$declared" != "${{ inputs.version }}" ]; then
+            echo "::error::Tag v${{ inputs.version }} points at a commit whose package.json says $declared."
+            exit 1
+          fi
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Type-check
+        run: npm run type-check
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Test (vitest)
+        run: npm test
+
+      # Verification build WITH the production basePath: proves, before
+      # touching the server, that the app compiles under /saas.
+      - name: Verification build (basePath /saas)
+        run: npm run build
+        env:
+          NEXT_PUBLIC_BASE_PATH: /saas
+
+  # ──────────────────────────────────────────────────────────────────────
+  # 2. Deploy: SSH into the VPS, checkout the tag, build, PM2, smoke test.
+  # ──────────────────────────────────────────────────────────────────────
+  deploy:
+    name: deploy (VPS, port 3003, route /saas)
+    needs: verify
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: SSH and deploy
+        uses: appleboy/ssh-action@v1.2.2
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SERVER_SSH_KEY }}
+          port: ${{ secrets.SSH_PORT || 22 }}
+          timeout: 60s
+          command_timeout: 20m
+          envs: GIT_USER_NAME,GIT_TOKEN,APP_VERSION
+          script: |
+            set -euo pipefail
+
+            APP_DIR="/home/fjallstoppur/mimoskorea-saas"
+            APP_NAME="mimoskorea-saas"
+            APP_PORT="3003"
+            BASE_PATH="/saas"
+            TAG="v${APP_VERSION}"
+            REPO_URL="https://${GIT_USER_NAME}:${GIT_TOKEN}@github.com/davccavalcante/mimoskorea-saas.git"
+
+            mkdir -p "$APP_DIR"
+            cd "$APP_DIR"
+
+            # Idempotent bootstrap: if the directory was created by hand
+            # (with .env and data/ inside), initialize the repo in place
+            # instead of cloning, preserving untracked files.
+            if [ ! -d ".git" ]; then
+              echo "-> Initializing repo in the existing directory"
+              git init -b main
+              git remote add origin "$REPO_URL"
+            fi
+            git remote set-url origin "$REPO_URL"
+
+            echo "-> Fetching tag ${TAG}"
+            git fetch --tags --force origin
+            # reset --hard on the TAG (not on main): ships exactly the
+            # reviewed commit. Only moves tracked files; .env, data/state,
+            # and data/snapshots are gitignored and stay intact.
+            git reset --hard "refs/tags/${TAG}"
+            git clean -fd -e .env -e data -e node_modules
+
+            # Server preconditions. Failing here is MUCH better than
+            # bringing up an app without credentials over a working one.
+            if [ ! -f ".env" ]; then
+              echo "ERROR: ${APP_DIR}/.env does not exist."
+              echo "       Create the server .env before the first deploy (see .github/DEPLOYING.md)."
+              exit 1
+            fi
+            for required in AUTH_SESSION_SECRET GEMINI_API_KEY CRON_SECRET MKD_ADMIN_EMAIL MKD_ADMIN_PASSWORD; do
+              if ! grep -qE "^${required}=.+" .env; then
+                echo "ERROR: ${required} missing or empty in the server .env."
+                exit 1
+              fi
+            done
+            # A present BLOB_READ_WRITE_TOKEN would switch the state backend
+            # (OAuth tokens + PII) away from local disk. On a self-hosted
+            # server the correct path is disk.
+            if grep -qE "^BLOB_READ_WRITE_TOKEN=.+" .env; then
+              echo "ERROR: BLOB_READ_WRITE_TOKEN is set in the server .env."
+              echo "       That would publish state to remote storage. Remove the line."
+              exit 1
+            fi
+
+            mkdir -p data/state data/snapshots
+
+            echo "-> npm ci"
+            npm ci --no-audit --no-fund
+
+            echo "-> Build with basePath ${BASE_PATH}"
+            export NEXT_PUBLIC_BASE_PATH="${BASE_PATH}"
+            export NODE_ENV=production
+            npm run build
+
+            echo "-> Restart PM2 (port ${APP_PORT})"
+            export PORT="${APP_PORT}"
+            pm2 restart "$APP_NAME" --update-env \
+              || pm2 start npm --name "$APP_NAME" --update-env -- start
+            pm2 save
+
+            echo "-> Waiting for startup"
+            sleep 6
+
+            echo "-> Smoke 1/3: Node directly (port ${APP_PORT}, login route)"
+            curl -fsS -o /dev/null -w "  Node: HTTP %{http_code}\n" \
+              "http://localhost:${APP_PORT}${BASE_PATH}/login" \
+              || (pm2 logs "$APP_NAME" --lines 60 --nostream; exit 1)
+
+            echo "-> Smoke 2/3: static asset from the build (proves the basePath)"
+            curl -fsS -o /dev/null -w "  Asset: HTTP %{http_code}\n" \
+              "http://localhost:${APP_PORT}${BASE_PATH}/_next/static/chunks/webpack.js" \
+              || echo "  WARNING: fixed chunk not found (name varies per build). Non-blocking."
+
+            echo "-> Smoke 3/3: through Nginx (full public route)"
+            curl -fsS -o /dev/null -w "  Nginx: HTTP %{http_code}\n" \
+              -H "Host: mimoskorea.com.br" \
+              "http://localhost${BASE_PATH}/login" \
+              || echo "  WARNING: Nginx route failed. Is the ^~ /saas block in sites-available/mimoskorea-com-br? Non-blocking."
+
+            echo "Deploy done: ${APP_NAME} ${TAG} on port ${APP_PORT}"
+        env:
+          GIT_USER_NAME: ${{ secrets.GIT_USER_NAME }}
+          GIT_TOKEN: ${{ secrets.GIT_TOKEN }}
+          APP_VERSION: ${{ inputs.version }}
+
+  # ──────────────────────────────────────────────────────────────────────
+  # 3. Mark the Release as in production.
+  # ──────────────────────────────────────────────────────────────────────
+  mark-released:
+    name: mark release as IN PRODUCTION
+    needs: deploy
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Update the Release title and body
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          tag="v${{ inputs.version }}"
+          gh release edit "$tag" --title "[IN PRODUCTION] mimoskorea-saas ${{ inputs.version }}"
+          current_body=$(gh release view "$tag" --json body --jq .body)
+          {
+            printf '> **STATUS: IN PRODUCTION.** Published at https://mimoskorea.com.br/saas on %s (port 3003, PM2 `mimoskorea-saas`).\n\n' \
+              "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            printf '%s\n' "$current_body" \
+              | sed -E '/^> \*\*STATUS: AWAITING DEPLOY\.\*\*/d'
+          } > /tmp/release-body.md
+          gh release edit "$tag" --notes-file /tmp/release-body.md
+
+      - name: Summary
+        run: |
+          echo "─────────────────────────────────────────────────"
+          echo "  Step 2 of 2 done: version in production."
+          echo "    Project : mimoskorea-saas"
+          echo "    Version : ${{ inputs.version }}"
+          echo "    URL     : https://mimoskorea.com.br/saas"
+          echo "    Port    : 3003 (PM2: mimoskorea-saas)"
+          echo "─────────────────────────────────────────────────"

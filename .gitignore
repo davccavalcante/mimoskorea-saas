@@ -1,0 +1,86 @@
+# dependencies
+node_modules
+.pnp
+.pnp.js
+
+# next
+.next
+out
+build
+dist
+
+# env — padrão amplo de propósito: cobre .env, cópias acidentais
+# (".env copy", .env.bak, .env.old) e variantes locais. A ÚNICA exceção
+# é o template público sem valores.
+.env*
+!.env.example
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
+
+# vercel
+.vercel
+
+# logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# os
+.DS_Store
+Thumbs.db
+
+# editor
+.vscode
+.idea
+
+# project state — runtime-written, gitignored
+data/snapshots/*
+data/state/*
+!data/snapshots/.gitkeep
+!data/state/.gitkeep
+
+# playwright / e2e (o storageState guarda o cookie de sessão = segredo)
+/test-results/
+/playwright-report/
+/playwright/.auth/
+
+# Sentry Config File
+.env.sentry-build-plugin
+
+# Cópia interna de referência (removida em 2026-07-01 — bootstrap usa o dir pai)
+mimoskorea-tiresias/
+
+# Backups locais (protocolo sem-git) e cópias de .env — NUNCA versionar
+mkd-*-backup-*.tar.gz
+mkd-*-backup-*.bak
+*.bak
+.env.bak*
+
+# ============================================================
+# REPOSITÓRIO PÚBLICO (2026-08-05): documentação interna de
+# engenharia e entregáveis do cliente NUNCA entram em commit.
+# Contêm IDs de negócio, e-mails, runbooks operacionais,
+# deliberações e histórico de auditoria de segurança do sistema
+# em produção. O repo público carrega: código + README.md +
+# CHANGELOG.md (curado) + assets/ + .github/.
+# ============================================================
+.claude/
+AGENTS.md
+AI-STACK.md
+AUDIT*.md
+CHANGELOG-INTERNAL.md
+CLAUDE.md
+COUNCIL*.md
+HANDOFF.md
+LGPD.md
+PLAN.md
+PREAMBLE.md
+SPEC.md
+TASK.md
+USER_DEPENDENCIES.md
+
+# Entregáveis do cliente (PDF de apresentação contém dados reais de venda)
+docs/

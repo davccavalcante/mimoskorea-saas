@@ -1,0 +1,26 @@
+# Code owners for mimoskorea-saas.
+#
+# GitHub uses this file to auto-request reviews on pull requests. Rules are
+# evaluated top to bottom; the last match wins. Proprietary client project,
+# single maintainer: everything routes to @davccavalcante.
+
+# Catch-all
+*                              @davccavalcante
+
+# Critical surfaces (auth, state, AI layer, integrations)
+/lib/auth/                     @davccavalcante
+/lib/state/                    @davccavalcante
+/lib/ai/                       @davccavalcante
+/lib/integrations/             @davccavalcante
+/app/api/                      @davccavalcante
+/proxy.ts                      @davccavalcante
+/next.config.mjs               @davccavalcante
+
+# CI/CD and meta
+/.github/                      @davccavalcante
+/.github/workflows/            @davccavalcante
+
+# Documents and manifest
+/README.md                     @davccavalcante
+/CHANGELOG.md                  @davccavalcante
+/package.json                  @davccavalcante

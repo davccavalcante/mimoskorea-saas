@@ -1,0 +1,53 @@
+version: 2
+
+# Automated dependency updates.
+#
+# Repository policy: dependencies stay current, BUT TypeScript is pinned
+# exactly (6.0.3) and majors never bump on their own. The Creator decides,
+# because a Next or React major changes cache/PPR behaviour and can break
+# all 65 pages at once.
+#
+# Security: `npm audit fix --force` is FORBIDDEN in this repo (it would
+# downgrade Next). The transitive postcss/sharp CVEs are documented.
+
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: "America/Recife"
+    open-pull-requests-limit: 5
+    versioning-strategy: increase
+    groups:
+      types:
+        patterns: ["@types/*"]
+      next-stack:
+        patterns: ["next", "react", "react-dom"]
+      build-tools:
+        patterns: ["vitest", "@vitest/*", "@biomejs/*", "@playwright/*", "@axe-core/*"]
+      radix-ui:
+        patterns: ["@radix-ui/*"]
+      takk-siblings:
+        patterns: ["@takk/*", "@teleologyhi-sdk/*"]
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      # TypeScript is exact-pinned by project decision (maximum strictness).
+      - dependency-name: "typescript"
+      # Majors are reserved for explicit Creator review.
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: "America/Recife"
+    open-pull-requests-limit: 3
+    groups:
+      ci-actions:
+        patterns: ["*"]
