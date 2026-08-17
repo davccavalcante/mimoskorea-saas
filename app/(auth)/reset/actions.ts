@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 
+import { translateAuthError } from "@/lib/auth/auth-errors";
 import { createSupabaseServerClient } from "@/lib/auth/server";
 import { setLocalSession } from "@/lib/auth/session";
 import { getUser, touchLogin } from "@/lib/auth/users";
@@ -32,7 +33,10 @@ export async function resetAction(formData: FormData): Promise<void> {
     password: parsed.data.password,
   });
   if (error) {
-    redirect(`/reset?error=${encodeURIComponent(error.message)}`);
+    console.error("[auth] updateUser failed:", error.message);
+    redirect(
+      `/reset?error=${encodeURIComponent(translateAuthError(error.message))}`,
+    );
   }
 
   // Authorization comes from `users.yaml`, never from the Supabase session

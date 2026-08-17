@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { checkAllowlist } from "@/lib/auth/allowlist";
+import { translateAuthError } from "@/lib/auth/auth-errors";
 import {
   consumeInviteCode,
   findUsableInviteCode,
@@ -65,10 +66,11 @@ export async function signupAction(formData: FormData): Promise<void> {
   }
 
   // Creates the identity in Supabase (sends the native confirmation e-mail).
-  // In an environment without Supabase reach (sandbox), the YAML authorization
-  // is already recorded; the real handshake happens in the Creator's
-  // environment. The `redirect` stays OUTSIDE the try (it must not be
-  // swallowed by the catch).
+  // Any failure here is surfaced honestly: without the Supabase identity the
+  // person cannot log in and no confirmation e-mail went out, so pretending
+  // success would strand the user (this happened in production when the
+  // provider was unreachable). The `redirect` stays OUTSIDE the try (it must
+  // not be swallowed by the catch).
   let supabaseError: string | null = null;
   try {
     const supabase = await createSupabaseServerClient();
@@ -77,11 +79,17 @@ export async function signupAction(formData: FormData): Promise<void> {
       password: parsed.data.password,
     });
     if (error) supabaseError = error.message;
-  } catch {
-    // Supabase unreachable (e.g. dev sandbox): authorization already recorded.
+  } catch (err) {
+    // Supabase unreachable (network/DNS): the YAML authorization is already
+    // recorded, but the identity was NOT created — report it, do not fake
+    // success.
+    supabaseError = err instanceof Error ? err.message : "fetch failed";
   }
   if (supabaseError) {
-    redirect(`/signup?error=${encodeURIComponent(supabaseError)}`);
+    console.error("[auth] signUp failed:", supabaseError);
+    redirect(
+      `/signup?error=${encodeURIComponent(translateAuthError(supabaseError))}`,
+    );
   }
   redirect(boundCode ? "/signup?sent=1&approved=1" : "/signup?sent=1");
 }

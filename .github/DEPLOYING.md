@@ -192,7 +192,7 @@ alive. Without it, those integrations expire on their own within days.
 ### 4.1 Prepare
 
 ```bash
-# 1. Version in package.json (e.g. 1.0.0-canary)
+# 1. Version in package.json (e.g. 1.0.1)
 # 2. Matching section in CHANGELOG.md — release.yml refuses without it
 # 3. Commit and push (the `ci` workflow runs on its own)
 ```
@@ -201,18 +201,18 @@ alive. Without it, those integrations expire on their own within days.
 
 ```bash
 gh workflow run release.yml \
-  -f version=1.0.0-canary \
+  -f version=1.0.1 \
   -f confirm=YES-CREATE-GITHUB-RELEASE
 ```
 
-Creates the `v1.0.0-canary` tag and a Release titled
+Creates the `v1.0.1` tag and a Release titled
 `[AWAITING DEPLOY]`. Review the Release page before proceeding.
 
 ### 4.3 Step 2: deploy
 
 ```bash
 gh workflow run deploy.yml \
-  -f version=1.0.0-canary \
+  -f version=1.0.1 \
   -f confirm=I-AM-THE-CREATOR-AND-I-DEPLOY-TO-PRODUCTION
 ```
 

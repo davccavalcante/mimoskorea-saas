@@ -34,7 +34,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Exact semver. MUST match package.json. Examples: 1.0.0-canary, 1.0.0, 1.0.1."
+        description: "Exact semver. MUST match package.json. Examples: 1.0.1, 1.1.0, 2.0.0-beta.1."
         required: true
         type: string
       confirm:
@@ -167,7 +167,7 @@ jobs:
             echo "Release $tag already exists; nothing to create."
             exit 0
           fi
-          # Prerelease when the version carries a qualifier (e.g. 1.0.0-canary).
+          # Prerelease when the version carries a qualifier (e.g. 2.0.0-beta.1).
           prerelease=""
           case "${{ inputs.version }}" in
             *-*) prerelease="--prerelease" ;;

@@ -3,12 +3,12 @@
 > The omnichannel retail command center of Mimos Korea Design.
 > Catalog, sales, marketing, finance, logistics, operations, and analytics in a single panel, with an AI assistant (**NHE™**) that answers only with real system data through the internal engine (**HIM™**). Audit-by-design.
 
-[![status: 1.0.0-canary](https://img.shields.io/badge/status-1.0.0--canary-yellow)](./CHANGELOG.md)
+[![status: 1.0.1](https://img.shields.io/badge/status-1.0.1-brightgreen)](./CHANGELOG.md)
 [![license](https://img.shields.io/badge/license-proprietary-red.svg)](#license)
 [![Next.js](https://img.shields.io/badge/Next.js-16-black?logo=nextdotjs)](https://nextjs.org)
 [![TypeScript](https://img.shields.io/badge/TypeScript-6_strict--max-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
 [![node](https://img.shields.io/badge/node-%E2%89%A522-success)]()
-[![tests](https://img.shields.io/badge/unit-72%20passing-brightgreen)](#quality)
+[![tests](https://img.shields.io/badge/unit-78%20passing-brightgreen)](#quality)
 [![e2e](https://img.shields.io/badge/e2e%20%2B%20a11y-17%20passing-brightgreen)](#quality)
 [![AI stack](https://img.shields.io/badge/AI-NHE™%20%2B%20HIM™%20(Gemini%20%2B%20Grok)-blueviolet)](#the-ai-layer-nhe--him)
 
@@ -191,7 +191,7 @@ mimoskorea-saas/
 
 ## Status
 
-**`1.0.0-canary`.** Green build, full gate passing, 5 live data channels, all 9 panel modules finished, NHE™ assistant verified live end-to-end with a real answer and audit trail. Production publishing goes through the two-step release flow described in [`.github/DEPLOYING.md`](./.github/DEPLOYING.md). The remaining channels (Shopee, Amazon, TikTok, X) have complete clients in the codebase and await exclusively third-party credentials or approval.
+**`1.0.1`.** Green build, full gate passing (78 unit tests across 11 files, 17 e2e + a11y checks against a production build), 5 live data channels, all 9 panel modules finished, NHE™ assistant verified live end-to-end with a real answer and audit trail. Authentication screens surface honest pt-BR messages for provider and network failures. Production publishing goes through the two-step release flow described in [`.github/DEPLOYING.md`](./.github/DEPLOYING.md). The remaining channels (Shopee, Amazon, TikTok, X) have complete clients in the codebase and await exclusively third-party credentials or approval.
 
 ---
 
