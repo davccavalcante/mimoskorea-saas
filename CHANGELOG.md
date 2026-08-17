@@ -4,9 +4,15 @@ Release log of MKD SaaS, the omnichannel panel of Mimos Korea Design.
 Format inspired by [Keep a Changelog](https://keepachangelog.com/); dates in UTC.
 The engineering history prior to the first public release is kept in internal documentation.
 
-## [Unreleased]
+## [1.0.1] - 2026-08-17T05:02:05Z
 
-Hardening and polish pass over the whole codebase (every source file reviewed end to end), verified by the full gate: `tsc` 0 errors, Biome 0 diagnostics, vitest 72/72 across 10 files, `next build` with type-check enabled, Playwright + axe-core 17/17 against a production build.
+Production authentication fix plus the hardening and polish pass over the whole codebase (every source file reviewed end to end), verified by the full gate: `tsc` 0 errors, Biome 0 diagnostics, vitest 78/78 across 11 files, `next build` with type-check enabled, Playwright + axe-core 17/17 against a production build.
+
+### Fixed
+
+- Authentication screens no longer leak raw provider errors: when the authentication service cannot be reached over the network, the sign-in, sign-up, and password screens now render an honest pt-BR message instead of a raw "fetch failed", and known provider rejections (wrong credentials, unconfirmed e-mail, duplicate sign-up, rate limiting) are translated; the original message is logged server-side for diagnostics.
+- Sign-up no longer reports success when the identity could not be created at the provider (in that state no confirmation e-mail would ever arrive and the person could not log in); the failure is surfaced honestly.
+- Password recovery no longer claims the e-mail was sent when the provider call failed.
 
 ### Security
 
@@ -28,7 +34,7 @@ Hardening and polish pass over the whole codebase (every source file reviewed en
 
 ### Tests
 
-- 72 unit tests across 10 files (sector API coverage added); the CI end-to-end job seeds a minimal schema-valid catalog fixture so the golden path asserts real rows on a fresh runner.
+- 78 unit tests across 11 files (authentication error translation and sector API coverage added); the CI end-to-end job seeds a minimal schema-valid catalog fixture so the golden path asserts real rows on a fresh runner.
 
 ## [1.0.0-canary] - 2026-08-05T17:30:00Z
 

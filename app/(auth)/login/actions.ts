@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { checkAllowlist } from "@/lib/auth/allowlist";
+import { translateAuthError } from "@/lib/auth/auth-errors";
 import { createSupabaseServerClient } from "@/lib/auth/server";
 import { checkEnvAdmin, setLocalSession } from "@/lib/auth/session";
 import { getUser, touchLogin } from "@/lib/auth/users";
@@ -49,7 +50,12 @@ export async function loginAction(formData: FormData): Promise<void> {
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) {
-    redirect(`/login?error=${encodeURIComponent(error.message)}`);
+    // The UI is pt-BR only: log the raw provider message for diagnostics and
+    // render the translated one (never a raw "fetch failed" again).
+    console.error("[auth] signInWithPassword failed:", error.message);
+    redirect(
+      `/login?error=${encodeURIComponent(translateAuthError(error.message))}`,
+    );
   }
 
   // Sector approval (constitution #3: authorization comes from the YAML, not
